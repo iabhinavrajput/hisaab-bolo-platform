@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hb.name" . }}
+  labels: {{- include "hb.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 180
+  strategy:
+    type: RollingUpdate
+    # A new pod must be ready before an old one goes.
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "hb.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "hb.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "hb.name" . }}
+      automountServiceAccountToken: false # the app never talks to Kubernetes
+      terminationGracePeriodSeconds: {{ .Values.shutdown.graceSeconds }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the image
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      # One copy per machine where possible, so losing a machine does not stop the app.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "hb.selector" . | nindent 14 }}
+          matchLabelKeys: [pod-template-hash]
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.existingSecret }}
+                  key: {{ .Values.database.key }}
+            {{- range $k, $v := .Values.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- with .Values.ai.existingSecret }}
+          envFrom:
+            - secretRef: { name: {{ . }} }
+          {{- end }}
+          # The app waits up to about 3 minutes for its database at start.
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 2
+            failureThreshold: 90
+          # Alive: does not ask the database, so a database problem never restarts the app.
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          # Ready: asks the database too. Not ready means no traffic, not a restart.
+          readinessProbe:
+            httpGet: { path: "/api/health?deep=1", port: http }
+            periodSeconds: 5
+            timeoutSeconds: 6
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              sleep: { seconds: {{ .Values.shutdown.drainSeconds }} }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

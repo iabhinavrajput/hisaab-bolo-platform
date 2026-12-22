@@ -1,0 +1,50 @@
+# Copies of the app. Two or more need PostgreSQL, which this chart always uses.
+replicas: 2
+
+image:
+  repository: ghcr.io/iabhinavrajput/hisaab-bolo
+  # Required: sha-<commit> from the app's pipeline. There is no default, and never "latest".
+  tag: ""
+  # Optional. When set, exactly this image runs, whatever the tag points to later.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+database:
+  # Name of an existing Secret with the connection string. The chart never holds a password.
+  existingSecret: hisaab-bolo-db
+  key: DATABASE_URL
+
+ai:
+  # Optional Secret with OPENAI_API_KEY and similar. Without it the app uses its own parser.
+  existingSecret: ""
+
+# Plain (not secret) environment variables, for example TRUST_PROXY: "1" behind an ingress.
+env: {}
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tlsSecret: ""
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  # No CPU limit: it would slow the app down even when the machine is idle.
+  limits: { memory: 256Mi }
+
+autoscaling:
+  # Needs metrics-server.
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPU: 70
+
+shutdown:
+  # Keep serving this long after "stop", while the cluster takes the pod out of the Service.
+  drainSeconds: 5
+  # Then the app may take up to 10 seconds to finish open requests.
+  graceSeconds: 30

@@ -18,12 +18,50 @@ flowchart LR
 ## Progress
 
 - [x] Signed amd64 and arm64 images, built by the [app's pipeline](https://github.com/iabhinavrajput/hisaab-bolo/blob/main/docs/ci-pipeline.md)
-- [ ] App runs correctly with more than one replica
-- [ ] Helm chart
+- [x] App runs correctly with more than one replica
+- [x] Helm chart
 - [ ] ArgoCD on kind, with dev, staging and production
 - [ ] Canary releases with automatic rollback
 - [ ] Terraform for VPC, EKS, RDS and IAM, with a plan on every pull request
 - [ ] One full run on EKS, then `terraform destroy`
+
+## Run it on your computer
+
+Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl, Helm 4, and the [app repo](https://github.com/iabhinavrajput/hisaab-bolo) next to this one.
+
+```bash
+scripts/dev-up.sh     # cluster, database, image, app
+scripts/check.sh      # a release, a lost pod and a lost machine, under live traffic
+scripts/dev-down.sh   # delete the cluster and its data
+```
+
+## The Helm chart
+
+`charts/hisaab-bolo` runs the app against an external PostgreSQL.
+
+| Choice | Why |
+|---|---|
+| No default image tag; `latest` is refused | What runs is always one known build. A digest can be added to lock it completely. |
+| Passwords only by Secret name | Nothing secret is in Git or in the Helm values. |
+| New pod ready before an old one stops, plus a 5-second drain | Kubernetes needs a moment to stop sending traffic to a pod; without the wait, some requests hit a closed server. |
+| Liveness does not ask the database, readiness does | A database problem stops traffic but never restarts healthy pods in a loop. |
+| Copies spread over machines, with a disruption budget | Losing or upgrading one machine leaves a copy running. |
+| Non-root, read-only disk, no capabilities, no Kubernetes token | Passes the `restricted` pod security level, which the dev namespace enforces. |
+| Memory limit but no CPU limit | A CPU limit slows the app even when the machine is idle. |
+
+## What was measured
+
+On the local cluster, with two copies and steady traffic (each request saves or reads real data):
+
+| Event | Failed requests | Saves lost |
+|---|---|---|
+| New release | 0 of 712 | 0 |
+| One pod deleted | 0 of 360 | 0 |
+| One machine drained | 0 of 792 | 0 |
+| New release **without** the 5-second drain | 4 of 714 | 0 |
+
+- A release with an image that does not exist is undone by Helm; the two old copies keep serving.
+- With the database off for 45 seconds, the pods leave the Service but are not restarted. They were ready again 6 seconds after it was switched back on.
 
 ## Tools
 

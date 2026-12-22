@@ -35,6 +35,8 @@ scripts/check.sh      # a release, a lost pod and a lost machine, under live tra
 scripts/dev-down.sh   # delete the cluster and its data
 ```
 
+`scripts/lint.sh` runs the checks that need no cluster, and only Docker: ShellCheck, `helm lint`, kubeconform (is every file valid for this Kubernetes version?) and Trivy (is any setting unsafe?). GitHub Actions runs the same script on every pull request. It also counts the files Trivy read, because Trivy reports success when it could not read any.
+
 ## The Helm chart
 
 `charts/hisaab-bolo` runs the app against an external PostgreSQL.

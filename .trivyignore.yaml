@@ -1,0 +1,4 @@
+# Findings we accept, each with its reason.
+misconfigurations:
+  - id: KSV-0125
+    statement: The app's image comes from our own registry (ghcr.io/iabhinavrajput), which is not on Trivy's built-in list. The pipeline scans and signs it.

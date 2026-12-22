@@ -20,7 +20,7 @@ flowchart LR
 - [x] Signed amd64 and arm64 images, built by the [app's pipeline](https://github.com/iabhinavrajput/hisaab-bolo/blob/main/docs/ci-pipeline.md)
 - [x] App runs correctly with more than one replica
 - [x] Helm chart
-- [ ] ArgoCD on kind, with dev, staging and production
+- [x] ArgoCD on kind, with dev, staging and production
 - [ ] Canary releases with automatic rollback
 - [ ] Terraform for VPC, EKS, RDS and IAM, with a plan on every pull request
 - [ ] One full run on EKS, then `terraform destroy`
@@ -36,6 +36,25 @@ scripts/dev-down.sh   # delete the cluster and its data
 ```
 
 `scripts/lint.sh` runs the checks that need no cluster, and only Docker: ShellCheck, `helm lint`, kubeconform (is every file valid for this Kubernetes version?) and Trivy (is any setting unsafe?). GitHub Actions runs the same script on every pull request. It also counts the files Trivy read, because Trivy reports success when it could not read any.
+
+## Dev, staging and production with ArgoCD
+
+```bash
+scripts/argocd-up.sh   # ArgoCD and the three environments, on the same local cluster
+```
+
+Git decides what runs. Each environment is one small file: `envs/dev.yaml`, `envs/staging.yaml`, `envs/production.yaml`.
+
+**To release a version:** put the image's tag and digest in `envs/dev.yaml` through a pull request. When it works there, do the same for staging, then production. **To go back:** revert that commit.
+
+| Environment | A change in Git | A change made by hand |
+|---|---|---|
+| dev, staging | Applied without asking | Undone within seconds |
+| production | Waits until a person presses Sync | Shown as "OutOfSync", not touched |
+
+- All three run the same image, named by digest, so what was tried in staging is exactly what reaches production.
+- The ArgoCD project may use only this repo and these three namespaces, and may not create Secrets.
+- The namespaces, passwords and local databases are made by the script. On AWS, Terraform and RDS take over that part.
 
 ## The Helm chart
 

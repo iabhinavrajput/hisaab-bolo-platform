@@ -1,0 +1,52 @@
+# Steady traffic from inside the cluster, for scripts/check.sh. Each worker saves a new entry
+# and reads it back, half of them over kept-alive connections. On "stop" it prints the result.
+# IMAGE is replaced by the script (the app's own image, it has Node).
+apiVersion: v1
+kind: Pod
+metadata: { name: load, labels: { app: load } }
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 20
+  securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+  containers:
+    - name: load
+      image: IMAGE
+      imagePullPolicy: Never
+      resources: { requests: { cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi }, limits: { memory: 192Mi, ephemeral-storage: 64Mi } }
+      securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      command: [node, --input-type=module, -e]
+      args:
+        - |
+          import http from 'node:http';
+          import crypto from 'node:crypto';
+          const book = 'k_' + crypto.randomBytes(8).toString('hex');
+          const keep = new http.Agent({ keepAlive: true });
+          let ok = 0, saved = 0, stop = false, slowest = 0;
+          const failed = {};
+          const call = (method, path, body, agent) => new Promise((resolve) => {
+            const t = Date.now();
+            const done = (r) => { slowest = Math.max(slowest, Date.now() - t); resolve(r); };
+            const req = http.request({ host: 'hisaab-bolo', port: 80, method, path, agent, timeout: 10000, headers: { 'content-type': 'application/json', 'x-book': book } }, (res) => {
+              let s = ''; res.on('data', (d) => { s += d; }); res.on('end', () => done({ status: res.statusCode, body: s })); res.on('error', (e) => done({ status: e.code }));
+            });
+            req.on('timeout', () => req.destroy(Object.assign(new Error('timeout'), { code: 'TIMEOUT' })));
+            req.on('error', (e) => done({ status: e.code || e.message }));
+            req.end(body && JSON.stringify(body));
+          });
+          const count = (what, r) => { if (r.status === 200) { ok++; return true; } const k = `${what} ${r.status}`; failed[k] = (failed[k] || 0) + 1; return false; };
+          const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+          async function worker(n) {
+            const agent = n % 2 ? keep : false;
+            for (let i = 0; !stop; i++) {
+              if (count('save', await call('POST', '/api/workers', { name: `W${n}-${i}`, rate: 500 }, agent))) saved++;
+              count('read', await call('GET', '/api/state', null, agent));
+              await pause(100);
+            }
+          }
+          process.on('SIGTERM', () => { stop = true; });
+          console.log('started');
+          await Promise.all([0, 1, 2, 3].map(worker));
+          const db = JSON.parse((await call('GET', '/api/state', null, false)).body).workers.length;
+          console.log('RESULT ' + JSON.stringify({ ok, failed, saved, inDatabase: db, slowestMs: slowest }));
+          process.exit(Object.keys(failed).length || saved !== db ? 1 : 0);

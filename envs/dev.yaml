@@ -1,4 +1,5 @@
-# The local kind cluster. The image is built on this computer and loaded into the cluster.
-replicas: 2
+# Newest build. ArgoCD applies a change here by itself.
+replicas: 1
 image:
-  repository: hisaab-bolo
+  tag: sha-8e62765a3e05
+  digest: sha256:51ac650ee2a5fdfa9187427b7bb04ed08ca1fc4b8dd626faff691b6ec8e6a074

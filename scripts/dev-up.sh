@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 APP=${1:-../hisaab-bolo}
 CTX=kind-hisaab # always named, so another cluster is never touched by mistake
-NS=hisaab-dev
+NS=hisaab-local
 k() { kubectl --context "$CTX" -n "$NS" "$@"; }
 
 kind get clusters 2>/dev/null | grep -qx hisaab || kind create cluster --config kind/cluster.yaml --wait 120s
@@ -26,6 +26,6 @@ fi
 k apply -f dev/postgres.yaml
 k rollout status statefulset/postgres --timeout=180s
 helm upgrade --install hisaab-bolo charts/hisaab-bolo --kube-context "$CTX" -n "$NS" \
-  -f envs/dev.yaml --set image.tag="$TAG" --rollback-on-failure --timeout 4m
+  -f envs/local.yaml --set image.tag="$TAG" --rollback-on-failure --timeout 4m
 k get pods -o wide
 echo "Open it:  kubectl --context $CTX -n $NS port-forward service/hisaab-bolo 8080:80   then http://localhost:8080"

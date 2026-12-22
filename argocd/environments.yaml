@@ -1,0 +1,39 @@
+# One application per environment, all from the same chart. Only envs/<name>.yaml differs.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: hisaab-bolo
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - list:
+        elements:
+          - { env: dev, auto: true }
+          - { env: staging, auto: true }
+          - { env: production, auto: false }
+  template:
+    metadata:
+      name: "hisaab-{{ .env }}"
+    spec:
+      project: hisaab
+      source:
+        repoURL: https://github.com/iabhinavrajput/hisaab-bolo-platform.git
+        targetRevision: main
+        path: charts/hisaab-bolo
+        helm:
+          releaseName: hisaab-bolo
+          valueFiles: ["../../envs/{{ .env }}.yaml"]
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .env }}"
+      syncPolicy:
+        syncOptions: [ServerSideApply=true]
+  # dev and staging follow Git by themselves, and undo changes made by hand.
+  templatePatch: |
+    {{- if .auto }}
+    spec:
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+    {{- end }}

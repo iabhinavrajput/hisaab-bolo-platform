@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CTX=kind-hisaab
-NS=hisaab-dev
+NS=hisaab-local
 k() { kubectl --context "$CTX" -n "$NS" "$@"; }
 D=deployment/hisaab-bolo
 IMAGE=$(k get "$D" -o jsonpath='{.spec.template.spec.containers[0].image}')

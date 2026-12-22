@@ -13,7 +13,12 @@ KUBE=1.35.0 # the cluster's version
 
 in_docker() { docker run --rm -v "$PWD:/repo:ro" -w /repo "$@"; }
 render() { in_docker "$HELM" template hisaab-bolo charts/hisaab-bolo --kube-version "$KUBE" "$@"; }
-conform() { docker run --rm -i "$KUBECONFORM" -strict -summary -kubernetes-version "$KUBE" -; }
+# The second place has the schemas of ArgoCD's own kinds.
+CRDS=https://raw.githubusercontent.com/datreeio/CRDs-catalog/949aa8790a8382b195262b7b0655f7c91989fb62
+conform() {
+  docker run --rm -i "$KUBECONFORM" -strict -summary -kubernetes-version "$KUBE" -schema-location default \
+    -schema-location "$CRDS/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" -
+}
 
 echo "== shell scripts"
 in_docker "$SHELLCHECK" --severity=warning scripts/*.sh
@@ -30,7 +35,10 @@ done
 OUT=$(mktemp -d "$PWD/.lint.XXXXXX") # inside the repo: Docker on a Mac may not see /tmp
 trap 'rm -rf "$OUT"' EXIT
 for env in envs/*.yaml; do
-  render -f "$env" --set image.tag=lint > "$OUT/env-$(basename "$env")"
+  # local.yaml gets its tag from dev-up.sh; every other environment must name its own
+  set -- -f "$env"
+  [[ $env != envs/local.yaml ]] || set -- "$@" --set image.tag=lint
+  render "$@" > "$OUT/env-$(basename "$env")"
 done
 render --set image.tag=lint,autoscaling.enabled=true,ingress.enabled=true,ingress.host=example.com,ingress.tlsSecret=tls,ai.existingSecret=ai > "$OUT/everything-on.yaml"
 for file in dev/*.yaml; do sed "s|: IMAGE$|: hisaab-bolo:lint|" "$file" > "$OUT/local-$(basename "$file")"; done
@@ -39,6 +47,11 @@ echo "== Kubernetes accepts it"
 for file in "$OUT"/*.yaml; do
   basename "$file"
   conform < "$file" # not inside echo "$(...)": that would hide a failure
+done
+
+for file in argocd/*.yaml; do
+  echo "$file"
+  conform < "$file"
 done
 
 echo "== unsafe settings"

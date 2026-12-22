@@ -1,0 +1,17 @@
+# What these applications may do: only this repo, only these three namespaces, and nothing
+# that belongs to the whole cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hisaab
+  namespace: argocd
+spec:
+  description: hisaab-bolo in dev, staging and production
+  sourceRepos: [https://github.com/iabhinavrajput/hisaab-bolo-platform.git]
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: dev }
+    - { server: https://kubernetes.default.svc, namespace: staging }
+    - { server: https://kubernetes.default.svc, namespace: production }
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - { group: "", kind: Secret } # secrets never come from Git

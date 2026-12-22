@@ -1,0 +1,10 @@
+# ArgoCD itself, version 3.6.7. Locked by commit: a tag can be moved, a commit cannot.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/803c55c4f03d8800ec228b9c24dd302c23df2ec1/manifests/install.yaml
+replicas:
+  # Not used here: login through another service, and notifications.
+  - { name: argocd-dex-server, count: 0 }
+  - { name: argocd-notifications-controller, count: 0 }

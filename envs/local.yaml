@@ -1,0 +1,4 @@
+# For scripts/dev-up.sh: the image is built on this computer and loaded into the cluster.
+replicas: 2
+image:
+  repository: hisaab-bolo

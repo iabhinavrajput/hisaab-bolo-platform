@@ -47,7 +47,7 @@ scripts/dev-down.sh   # delete the cluster and its data
 | Liveness does not ask the database, readiness does | A database problem stops traffic but never restarts healthy pods in a loop. |
 | Copies spread over machines, with a disruption budget | Losing or upgrading one machine leaves a copy running. |
 | Non-root, read-only disk, no capabilities, no Kubernetes token | Passes the `restricted` pod security level, which the dev namespace enforces. |
-| Memory limit but no CPU limit | A CPU limit slows the app even when the machine is idle. |
+| Memory and disk limits, but no CPU limit | One copy cannot fill the machine. A CPU limit would slow the app even when the machine is idle. |
 
 ## What was measured
 

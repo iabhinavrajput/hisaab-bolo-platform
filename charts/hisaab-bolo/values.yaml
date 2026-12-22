@@ -32,9 +32,10 @@ ingress:
   tlsSecret: ""
 
 resources:
-  requests: { cpu: 50m, memory: 96Mi }
+  requests: { cpu: 50m, memory: 96Mi, ephemeral-storage: 64Mi }
   # No CPU limit: it would slow the app down even when the machine is idle.
-  limits: { memory: 256Mi }
+  # Disk (only logs are written): a runaway copy must not fill the machine for everyone.
+  limits: { memory: 256Mi, ephemeral-storage: 256Mi }
 
 autoscaling:
   # Needs metrics-server.

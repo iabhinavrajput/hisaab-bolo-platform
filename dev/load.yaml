@@ -13,7 +13,7 @@ spec:
     - name: load
       image: IMAGE
       imagePullPolicy: Never
-      resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+      resources: { requests: { cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi }, limits: { memory: 192Mi, ephemeral-storage: 64Mi } }
       securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       command: [node, --input-type=module, -e]
       args:

@@ -10,7 +10,7 @@ D=deployment/hisaab-bolo
 IMAGE=$(k get "$D" -o jsonpath='{.spec.template.spec.containers[0].image}')
 NODE=
 cleanup() {
-  [ -z "$NODE" ] || kubectl --context "$CTX" uncordon "$NODE" >/dev/null
+  [[ -z "$NODE" ]] || kubectl --context "$CTX" uncordon "$NODE" >/dev/null
   k delete pod load --ignore-not-found --now >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -29,7 +29,7 @@ during() {
   k delete pod load >/dev/null
   wait "$logs" || true
   out=$(grep RESULT "$TMPDIR_/load.log" || echo "no result")
-  if [[ $out == *'"failed":{}'* ]] && [[ $(sed -E 's/.*"saved":([0-9]+),"inDatabase":([0-9]+).*/\1=\2/' <<<"$out") =~ ^([0-9]+)=([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]
+  if [[ $out == *'"failed":{}'* ]] && [[ $(sed -E 's/.*"saved":([0-9]+),"inDatabase":([0-9]+).*/\1=\2/' <<<"$out") =~ ^([0-9]+)=([0-9]+)$ ]] && [[ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]]
   then echo "PASS  $what  ${out#RESULT }"; else echo "FAIL  $what  ${out#RESULT }"; FAILED=1; fi
 }
 TMPDIR_=$(mktemp -d)

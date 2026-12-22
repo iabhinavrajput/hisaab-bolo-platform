@@ -11,7 +11,7 @@ k() { kubectl --context "$CTX" -n "$NS" "$@"; }
 kind get clusters 2>/dev/null | grep -qx hisaab || kind create cluster --config kind/cluster.yaml --wait 120s
 
 TAG=dev-$(git -C "$APP" rev-parse --short=12 HEAD)
-[ -z "$(git -C "$APP" status --porcelain)" ] || TAG=$TAG-$(date +%s) # uncommitted changes: a new name each time
+[[ -z "$(git -C "$APP" status --porcelain)" ]] || TAG=$TAG-$(date +%s) # uncommitted changes: a new name each time
 docker build -t "hisaab-bolo:$TAG" "$APP"
 kind load docker-image "hisaab-bolo:$TAG" --name hisaab
 

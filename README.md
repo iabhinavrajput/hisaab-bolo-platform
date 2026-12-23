@@ -97,7 +97,7 @@ If pods or `kubectl logs -f` say "too many open files", the Docker machine needs
 
 | Folder | What it makes |
 |---|---|
-| `terraform/bootstrap` | Once per account: a bucket for Terraform's state (versioned, encrypted, private) and e-mails at 20, 50 and 100% of a monthly budget |
+| `terraform/bootstrap` | Once per account: a bucket for Terraform's state (versioned, encrypted, private, every access recorded) and e-mails at 20, 50 and 100% of a monthly budget |
 | `terraform/platform` | Network in two zones, EKS with two ARM nodes, PostgreSQL 17, and a role that can read only the database password |
 
 | Choice | Why |
@@ -107,7 +107,7 @@ If pods or `kubectl logs -f` say "too many open files", the Docker machine needs
 | AWS makes the database password | It is never in Git or in Terraform's state. |
 | `temporary = true` by default | Cheap and easy to delete. `false` adds a standby database, 14 days of backups, deletion protection and a second way out. |
 
-`scripts/lint-terraform.sh` runs format, validation, 9 tests, tflint and Trivy in Docker, here and on every pull request. Trivy did not report a database port opened to everyone when we tried it, so the script and a test check that themselves.
+`scripts/lint-terraform.sh` runs format, validation, 10 tests, tflint and Trivy in Docker, here and on every pull request. Trivy did not report a database port opened to everyone when we tried it, so the script and a test check that themselves.
 
 To run it, with AWS credentials set up:
 

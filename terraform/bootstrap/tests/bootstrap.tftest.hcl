@@ -19,6 +19,14 @@ run "state_is_kept_safe" {
   }
 }
 
+run "access_to_the_state_is_recorded" {
+  command = plan
+  assert {
+    condition     = aws_s3_bucket_logging.state.target_prefix == "state/" && aws_s3_bucket_public_access_block.logs.restrict_public_buckets
+    error_message = "Reading the state must leave a record, in a private bucket."
+  }
+}
+
 run "spending_is_reported_early" {
   command = plan
   assert {

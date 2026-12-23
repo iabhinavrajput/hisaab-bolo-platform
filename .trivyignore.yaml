@@ -2,3 +2,19 @@
 misconfigurations:
   - id: KSV-0125
     statement: The app's image comes from our own registry (ghcr.io/iabhinavrajput), which is not on Trivy's built-in list. The pipeline scans and signs it.
+  - id: AWS-0132
+    statement: The state bucket is encrypted with Amazon's own key. A key of our own costs money every month and protects nothing more here, with one administrator.
+  - id: AWS-0040
+    statement: The Kubernetes API is open only to the addresses in admin_cidrs, which refuses anything larger than a /24. A test checks this.
+  - id: AWS-0038
+    statement: The API, audit and login logs are on. The scheduler's and controller manager's logs are paid by size and nobody reads them here.
+  - id: AWS-0077
+    statement: One day of backups only when temporary = true. A test checks that a lasting database has 14 days.
+  - id: AWS-0177
+    statement: Deletion protection is off only when temporary = true. A test checks that a lasting database has it.
+  - id: AWS-0176
+    statement: The app signs in with a password that AWS makes and keeps in Secrets Manager.
+  - id: AWS-0104
+    statement: The nodes download images from several registries, whose addresses change. They sit in private subnets, so nothing can come in this way.
+  - id: AWS-0178
+    statement: Network flow logs are paid by size. Worth it for a lasting environment, not for one that lives a few hours.

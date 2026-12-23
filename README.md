@@ -22,7 +22,8 @@ flowchart LR
 - [x] Helm chart
 - [x] ArgoCD on kind, with dev, staging and production
 - [x] Canary releases with automatic rollback
-- [ ] Terraform for VPC, EKS, RDS and IAM, with a plan on every pull request
+- [x] Terraform for VPC, EKS, RDS and IAM, tested without an AWS account
+- [ ] Terraform plan on every pull request (needs the AWS account)
 - [ ] One full run on EKS, then `terraform destroy`
 
 ## Run it on your computer
@@ -90,6 +91,48 @@ If pods or `kubectl logs -f` say "too many open files", the Docker machine needs
 | Non-root, read-only disk, no capabilities, no Kubernetes token | Passes the `restricted` pod security level, which the dev namespace enforces. |
 | Memory and disk limits, but no CPU limit | One copy cannot fill the machine. A CPU limit would slow the app even when the machine is idle. |
 
+## AWS with Terraform
+
+**Not applied to a real AWS account yet.** The code is checked against a pretend AWS, which proves our own choices, not that AWS accepts every value.
+
+| Folder | What it makes |
+|---|---|
+| `terraform/bootstrap` | Once per account: a bucket for Terraform's state (versioned, encrypted, private) and e-mails at 20, 50 and 100% of a monthly budget |
+| `terraform/platform` | Network in two zones, EKS with two ARM nodes, PostgreSQL 17, and a role that can read only the database password |
+
+| Choice | Why |
+|---|---|
+| No default for who may reach the Kubernetes API | You must name your own address. Anything larger than a /24 is refused. |
+| Database without a route to the internet, open only to the nodes | The rule is one complete list, and a test fails if anything is added to it. |
+| AWS makes the database password | It is never in Git or in Terraform's state. |
+| `temporary = true` by default | Cheap and easy to delete. `false` adds a standby database, 14 days of backups, deletion protection and a second way out. |
+
+`scripts/lint-terraform.sh` runs format, validation, 9 tests, tflint and Trivy in Docker, here and on every pull request. Trivy did not report a database port opened to everyone when we tried it, so the script and a test check that themselves.
+
+To run it, with AWS credentials set up:
+
+```bash
+cd terraform/bootstrap && terraform init && terraform apply -var alert_email=<your e-mail>
+cd ../platform && terraform init -backend-config=bucket=<state_bucket from above>
+terraform apply -var 'admin_cidrs=["<your address>/32"]'
+terraform destroy -var 'admin_cidrs=["<your address>/32"]'   # the same day
+```
+
+Delete load balancers made by Kubernetes before `destroy`: Terraform does not know them, and they keep the network from being deleted.
+
+What it costs per hour in Mumbai (AWS price list, December 2026, before tax):
+
+| Part | US$ per hour |
+|---|---|
+| EKS cluster | 0.100 |
+| NAT gateway and its address | 0.061 |
+| 2 nodes, t4g.medium | 0.045 |
+| Database, db.t4g.micro | 0.021 |
+| Disks | about 0.01 |
+| **Total** | **about 0.24, or 5.70 for a whole day** |
+
+Traffic, logs and load balancers come on top. A budget e-mail can arrive hours late, so deleting everything the same day is the real limit.
+
 ## What was measured
 
 On the local cluster, with two copies and steady traffic (each request saves or reads real data):
@@ -106,4 +149,4 @@ On the local cluster, with two copies and steady traffic (each request saves or 
 
 ## Tools
 
-Kubernetes, kind, Helm, ArgoCD, Argo Rollouts; next: Terraform, AWS
+Kubernetes, kind, Helm, ArgoCD, Argo Rollouts; Terraform; next: AWS

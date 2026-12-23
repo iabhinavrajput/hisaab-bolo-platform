@@ -1,7 +1,7 @@
 # Newest build. ArgoCD applies a change here by itself.
 replicas: 2 # as in production: mistakes that need two copies should show up here first
 image:
-  tag: sha-8e62765a3e05
-  digest: sha256:51ac650ee2a5fdfa9187427b7bb04ed08ca1fc4b8dd626faff691b6ec8e6a074
+  tag: sha-8a8924eb7c09
+  digest: sha256:128cf25629ebbd0bee04e06361163fed3ce56c1852655dad9741b01f19c34500
 canary:
   enabled: true

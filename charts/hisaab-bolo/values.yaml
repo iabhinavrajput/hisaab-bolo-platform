@@ -21,6 +21,11 @@ ai:
 # Plain (not secret) environment variables, for example TRUST_PROXY: "1" behind an ingress.
 env: {}
 
+metrics:
+  # Numbers for Prometheus, on a port that no Service or Ingress leads to.
+  enabled: true
+  port: 9464
+
 service:
   port: 80
 

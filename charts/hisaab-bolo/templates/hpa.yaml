@@ -5,7 +5,7 @@ metadata:
   name: {{ include "hb.name" . }}
   labels: {{- include "hb.labels" . | nindent 4 }}
 spec:
-  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ include "hb.name" . }} }
+  scaleTargetRef: { apiVersion: {{ ternary "argoproj.io/v1alpha1" "apps/v1" .Values.canary.enabled }}, kind: {{ ternary "Rollout" "Deployment" .Values.canary.enabled }}, name: {{ include "hb.name" . }} }
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:

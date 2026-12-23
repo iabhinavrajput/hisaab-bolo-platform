@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs ArgoCD on the local cluster and hands it the three environments. Safe to run again.
+# Installs ArgoCD and Argo Rollouts on the local cluster and hands it the three environments. Safe to run again.
 #   REVISION=<branch> scripts/argocd-up.sh   follow a branch instead of main (to try a change)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,6 +15,10 @@ k -n argocd rollout status statefulset/argocd-application-controller --timeout=3
 for d in applicationset-controller redis repo-server server; do
   k -n argocd rollout status "deployment/argocd-$d" --timeout=300s
 done
+
+k create namespace argo-rollouts --dry-run=client -o yaml | k apply -f -
+k apply --server-side --force-conflicts -k argocd/rollouts >/dev/null
+k -n argo-rollouts rollout status deployment/argo-rollouts --timeout=300s
 
 # What ArgoCD does not manage: the namespace, its password, and a local database instead of RDS.
 for ns in dev staging production; do

@@ -37,6 +37,15 @@ resources:
   # Disk (only logs are written): a runaway copy must not fill the machine for everyone.
   limits: { memory: 256Mi, ephemeral-storage: 256Mi }
 
+canary:
+  # Needs Argo Rollouts. One pod of the new version joins the old ones and is tested. If the
+  # test fails, the pod goes away and the old version stays. Off: a normal rolling update.
+  enabled: false
+  # Share of pods, rounded up: with 2 copies this is one extra pod, about a third of the traffic.
+  weight: 25
+  checks: 100 # rounds of requests sent to the new pod
+  maxFailures: 1 # failed requests allowed (each round sends four)
+
 autoscaling:
   # Needs metrics-server.
   enabled: false

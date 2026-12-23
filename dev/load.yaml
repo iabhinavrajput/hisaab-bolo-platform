@@ -12,7 +12,7 @@ spec:
   containers:
     - name: load
       image: IMAGE
-      imagePullPolicy: Never
+      imagePullPolicy: IfNotPresent
       resources: { requests: { cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi }, limits: { memory: 192Mi, ephemeral-storage: 64Mi } }
       securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       command: [node, --input-type=module, -e]
@@ -47,6 +47,8 @@ spec:
           process.on('SIGTERM', () => { stop = true; });
           console.log('started');
           await Promise.all([0, 1, 2, 3].map(worker));
-          const db = JSON.parse((await call('GET', '/api/state', null, false)).body).workers.length;
+          let last; // a broken copy may still be answering: ask again until one good answer
+          for (let i = 0; i < 30 && last?.status !== 200; i++) { last = await call('GET', '/api/state', null, false); if (last.status !== 200) await pause(300); }
+          const db = JSON.parse(last.body).workers?.length;
           console.log('RESULT ' + JSON.stringify({ ok, failed, saved, inDatabase: db, slowestMs: slowest }));
           process.exit(Object.keys(failed).length || saved !== db ? 1 : 0);

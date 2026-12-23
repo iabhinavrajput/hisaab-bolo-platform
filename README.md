@@ -34,6 +34,7 @@ Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl, Helm 4, and the [app re
 scripts/dev-up.sh     # cluster, database, image, app
 scripts/check.sh      # a release, a lost pod and a lost machine, under live traffic
 scripts/check-rollback.sh   # a broken release takes itself back (after argocd-up.sh)
+scripts/start.sh      # bring the cluster back after a restart of the computer or of Docker
 scripts/dev-down.sh   # delete the cluster and its data
 ```
 

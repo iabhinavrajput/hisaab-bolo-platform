@@ -1,0 +1,18 @@
+# ArgoCD itself, version 3.6.7. Locked by commit: a tag can be moved, a commit cannot.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/803c55c4f03d8800ec228b9c24dd302c23df2ec1/manifests/install.yaml
+replicas:
+  # Not used here: login through another service, and notifications.
+  - { name: argocd-dex-server, count: 0 }
+  - { name: argocd-notifications-controller, count: 0 }
+patches:
+  # Look at Git every 30 seconds. The default (2 minutes, with the answer kept as long again)
+  # made a change take up to 5 minutes. On AWS a GitHub webhook does this at once; GitHub
+  # cannot reach a cluster on a laptop. Read at start: restart ArgoCD after changing it.
+  - target: { kind: ConfigMap, name: argocd-cm }
+    patch: |
+      - { op: add, path: /data/timeout.reconciliation, value: 30s }
+      - { op: add, path: /data/timeout.reconciliation.jitter, value: 5s }

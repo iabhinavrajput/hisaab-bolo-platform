@@ -5,13 +5,6 @@ resource "aws_s3_bucket" "logs" { # NOSONAR: a log bucket that logs itself would
   bucket = "hisaab-bolo-tfstate-logs-${data.aws_caller_identity.me.account_id}"
 }
 
-resource "aws_s3_bucket_logging" "state" {
-  bucket        = aws_s3_bucket.state.id
-  target_bucket = aws_s3_bucket.logs.id
-  target_prefix = "state/"
-  depends_on    = [aws_s3_bucket_policy.logs]
-}
-
 resource "aws_s3_bucket_versioning" "logs" {
   bucket = aws_s3_bucket.logs.id
   versioning_configuration {

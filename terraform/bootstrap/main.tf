@@ -26,6 +26,14 @@ resource "aws_s3_bucket" "state" {
   }
 }
 
+# Every access is recorded in the bucket in logs.tf.
+resource "aws_s3_bucket_logging" "state" {
+  bucket        = aws_s3_bucket.state.id
+  target_bucket = aws_s3_bucket.logs.id
+  target_prefix = "state/"
+  depends_on    = [aws_s3_bucket_policy.logs]
+}
+
 # An older state can be brought back.
 resource "aws_s3_bucket_versioning" "state" {
   bucket = aws_s3_bucket.state.id

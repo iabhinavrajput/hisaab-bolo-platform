@@ -21,7 +21,7 @@ flowchart LR
 - [x] App runs correctly with more than one replica
 - [x] Helm chart
 - [x] ArgoCD on kind, with dev, staging and production
-- [ ] Canary releases with automatic rollback
+- [x] Canary releases with automatic rollback
 - [ ] Terraform for VPC, EKS, RDS and IAM, with a plan on every pull request
 - [ ] One full run on EKS, then `terraform destroy`
 
@@ -32,6 +32,7 @@ Needs Docker, [kind](https://kind.sigs.k8s.io), kubectl, Helm 4, and the [app re
 ```bash
 scripts/dev-up.sh     # cluster, database, image, app
 scripts/check.sh      # a release, a lost pod and a lost machine, under live traffic
+scripts/check-rollback.sh   # a broken release takes itself back (after argocd-up.sh)
 scripts/dev-down.sh   # delete the cluster and its data
 ```
 
@@ -55,6 +56,25 @@ Git decides what runs. Each environment is one small file: `envs/dev.yaml`, `env
 - All three run the same image, named by digest, so what was tried in staging is exactly what reaches production.
 - The ArgoCD project may use only this repo and these three namespaces, and may not create Secrets.
 - The namespaces, passwords and local databases are made by the script. On AWS, Terraform and RDS take over that part.
+
+## Releases that take themselves back
+
+In all three environments [Argo Rollouts](https://argoproj.github.io/rollouts/) releases a new version in steps:
+
+1. One pod of the new version joins the old ones and gets a share of the traffic (about a third with two copies).
+2. A test sends it 400 requests: the page, the health check, a read, and a save that must be refused. It never stores anything, so it is safe in production.
+3. More than one failure: the new pod is removed and the old version stays. Otherwise the new version replaces the old one.
+
+`scripts/check-rollback.sh` tries it under live traffic, with a version in which 3 of 10 reads fail:
+
+| Release | Result | What users saw |
+|---|---|---|
+| Broken version | Taken back by itself in 21 s | 40 of 1,930 requests failed (2%), no save lost |
+| Good version | Live in 23 s | 0 of 1,876 failed |
+
+After a rollback Git still names the broken version and ArgoCD shows "Degraded": revert the commit. The test sends its own requests; judging by real users' errors needs metrics, which is the next project, [monitoring](https://github.com/iabhinavrajput/hisaab-bolo-monitoring).
+
+If pods or `kubectl logs -f` say "too many open files", the Docker machine needs a higher limit; see [kind's known issues](https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files).
 
 ## The Helm chart
 
@@ -86,4 +106,4 @@ On the local cluster, with two copies and steady traffic (each request saves or 
 
 ## Tools
 
-Kubernetes, kind, Helm, ArgoCD, Argo Rollouts, Terraform, AWS
+Kubernetes, kind, Helm, ArgoCD, Argo Rollouts; next: Terraform, AWS

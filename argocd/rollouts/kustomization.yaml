@@ -1,0 +1,11 @@
+# Argo Rollouts 1.11.0: releases that try a new version on a few users first.
+# Locked by commit. The file in that commit says "latest", so the image is named here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argo-rollouts
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-rollouts/4087e5cf7861c002e65dbb9052658a0f9fde46a7/manifests/install.yaml
+images:
+  - name: quay.io/argoproj/argo-rollouts
+    newTag: v1.11.0
+    digest: sha256:33929dffd2f74bb328e16b0575c821a5afcee0c032465145b6ffd2ba491212fb

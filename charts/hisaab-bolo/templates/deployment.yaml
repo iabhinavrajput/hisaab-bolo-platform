@@ -1,5 +1,11 @@
+{{- /* The same pods either way. With the canary on, Argo Rollouts releases them step by step. */}}
+{{- if .Values.canary.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+{{- else }}
 apiVersion: apps/v1
 kind: Deployment
+{{- end }}
 metadata:
   name: {{ include "hb.name" . }}
   labels: {{- include "hb.labels" . | nindent 4 }}
@@ -9,10 +15,26 @@ spec:
   {{- end }}
   revisionHistoryLimit: 5
   progressDeadlineSeconds: 180
+  {{- if .Values.canary.enabled }}
+  progressDeadlineAbort: true # a version that never gets ready is taken back too
+  strategy:
+    canary:
+      maxUnavailable: 0
+      maxSurge: 1
+      # The canary Service finds the new version by this label. (With "canaryService" Argo
+      # Rollouts rewrites that Service itself, and then fights over it with Helm and ArgoCD.)
+      canaryMetadata: { labels: { track: canary } }
+      stableMetadata: { labels: { track: stable } }
+      steps:
+        - setWeight: {{ .Values.canary.weight }}
+        - analysis:
+            templates: [{ templateName: {{ include "hb.name" . }}-canary }]
+  {{- else }}
   strategy:
     type: RollingUpdate
     # A new pod must be ready before an old one goes.
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  {{- end }}
   selector:
     matchLabels: {{- include "hb.selector" . | nindent 6 }}
   template:
@@ -35,7 +57,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels: {{- include "hb.selector" . | nindent 14 }}
-          matchLabelKeys: [pod-template-hash]
+          matchLabelKeys: [{{ ternary "rollouts-pod-template-hash" "pod-template-hash" .Values.canary.enabled }}]
       containers:
         - name: app
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"

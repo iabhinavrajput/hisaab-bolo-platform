@@ -23,16 +23,14 @@ during() {
   k delete pod load --ignore-not-found --now >/dev/null 2>&1
   sed "s|IMAGE|$IMAGE|" dev/load.yaml | k apply -f - >/dev/null
   k wait --for=condition=Ready pod/load --timeout=60s >/dev/null
-  k logs -f load > "$TMPDIR_/load.log" 2>/dev/null & local logs=$!
   sleep 2
   "$@" >/dev/null 2>&1; ready; sleep 2
-  k delete pod load >/dev/null
-  wait "$logs" || true
-  out=$(grep RESULT "$TMPDIR_/load.log" || echo "no result")
+  k exec load -- kill 1 # "stop": the pod prints its result and ends
+  k wait --for=jsonpath='{.status.containerStatuses[0].state.terminated}' pod/load --timeout=40s >/dev/null
+  out=$(k logs load | grep RESULT || echo "no result")
   if [[ $out == *'"failed":{}'* ]] && [[ $(sed -E 's/.*"saved":([0-9]+),"inDatabase":([0-9]+).*/\1=\2/' <<<"$out") =~ ^([0-9]+)=([0-9]+)$ ]] && [[ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]]
   then echo "PASS  $what  ${out#RESULT }"; else echo "FAIL  $what  ${out#RESULT }"; FAILED=1; fi
 }
-TMPDIR_=$(mktemp -d)
 
 NODES=$(k get pods -l app.kubernetes.io/name=hisaab-bolo -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | wc -l | tr -d ' ')
 echo "copies run on $NODES machines"

@@ -87,6 +87,7 @@ If pods or `kubectl logs -f` say "too many open files", the Docker machine needs
 | Passwords only by Secret name | Nothing secret is in Git or in the Helm values. |
 | New pod ready before an old one stops, plus a 5-second drain | Kubernetes needs a moment to stop sending traffic to a pod; without the wait, some requests hit a closed server. |
 | Liveness does not ask the database, readiness does | A database problem stops traffic but never restarts healthy pods in a loop. |
+| Metrics on a separate port, not in the Service | Prometheus reads every pod; visitors cannot. The setup is in [hisaab-bolo-monitoring](https://github.com/iabhinavrajput/hisaab-bolo-monitoring). |
 | Copies spread over machines, with a disruption budget | Losing or upgrading one machine leaves a copy running. |
 | Non-root, read-only disk, no capabilities, no Kubernetes token | Passes the `restricted` pod security level, which the dev namespace enforces. |
 | Memory and disk limits, but no CPU limit | One copy cannot fill the machine. A CPU limit would slow the app even when the machine is idle. |

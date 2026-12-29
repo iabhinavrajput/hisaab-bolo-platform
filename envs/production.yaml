@@ -1,7 +1,7 @@
 # A change here waits in ArgoCD until someone presses Sync.
 replicas: 2
 image:
-  tag: sha-8a8924eb7c09
-  digest: sha256:128cf25629ebbd0bee04e06361163fed3ce56c1852655dad9741b01f19c34500
+  tag: sha-8389896697b6
+  digest: sha256:ca37ea9f6dcb926f66bd20af8b2c2a5d4461e73fbf89b28d1f8de1a13b8ae2ae
 canary:
   enabled: true
